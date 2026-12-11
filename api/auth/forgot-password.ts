@@ -13,7 +13,7 @@ async function sendReset(email: string, token: string) {
   const response = await fetch("https://api.brevo.com/v3/smtp/email", {
     method: "POST",
     headers: { "api-key": key, "Content-Type": "application/json", accept: "application/json" },
-    body: JSON.stringify({ sender: { email: sender, name: "NEXORA" }, to: [{ email }], subject: "Reset your NEXORA password", textContent: `Reset your password: ${appUrl.replace(/\/$/, "")}/reset-password?token=${token}\nThis link expires in 30 minutes. If you did not request this, ignore this email.` }),
+    body: JSON.stringify({ sender: { email: sender, name: "NEXORA" }, to: [{ email }], subject: "Reset your NEXORA password", textContent: `Reset your password: ${appUrl.replace(/\/$/, "")}/?reset=${token}\nThis link expires in 30 minutes. If you did not request this, ignore this email.` }),
   });
   if (!response.ok) throw new Error("EMAIL_DELIVERY_FAILED");
 }
