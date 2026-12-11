@@ -32,7 +32,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
   if (req.method !== "POST") { res.setHeader("Allow", "POST"); return res.status(405).json({ error: "Method not allowed" }); }
   if (!assertSameOrigin(req)) return res.status(403).json({ error: "Invalid request origin" });
   try {
-    if (!(await rateLimit(`register:${req.headers["x-forwarded-for"] ?? "unknown"}`, 5, "1 h"))) return res.status(429).json({ error: "Too many attempts. Try again later." });
+    if (!(await rateLimit(`register:${req.headers["x-forwarded-for"] ?? "unknown"}`, 5, "60 m"))) return res.status(429).json({ error: "Too many attempts. Try again later." });
     const parsed = bodySchema.safeParse(req.body);
     if (!parsed.success) return res.status(400).json({ error: "Enter a valid email, display name, and password of at least 10 characters." });
     const email = parsed.data.email.toLowerCase();
