@@ -1,6 +1,6 @@
 <!doctype html>
 <html lang="en"><head>
-<meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#0b0d14">
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#0b0d14"><link rel="manifest" href="/manifest.webmanifest">
 <meta name="description" content="Nexora — discover ideas, collect inspiration, and build your personal workspace.">
 <title>Nexora — Discover what moves you</title>
 <style>
@@ -25,7 +25,7 @@
 <section class="page" id="page-settings"><div class="eyebrow">Make it yours</div><h1>Settings.</h1><p class="lead">Manage this local demo experience.</p><div class="surface pad" style="margin-top:25px"><div class="settings-row"><div><strong style="font-size:13px">Compact cards</strong><div class="muted" style="font-size:11px">A denser discovery feed</div></div><button class="toggle" onclick="this.classList.toggle('on')"></button></div><div class="settings-row"><div><strong style="font-size:13px">Reduce motion</strong><div class="muted" style="font-size:11px">Limit interface transitions</div></div><button class="toggle" onclick="this.classList.toggle('on');document.documentElement.style.setProperty('scroll-behavior',this.classList.contains('on')?'auto':'smooth')"></button></div><div class="settings-row"><div><strong style="font-size:13px">Local data</strong><div class="muted" style="font-size:11px">Notes and saves live in this browser.</div></div><button class="btn" onclick="if(confirm('Clear all Nexora demo data?')){localStorage.removeItem('nexora-data');location.reload()}">Clear data</button></div></div><p class="muted" style="font-size:11px;margin-top:15px">Prototype note: account authentication, cloud sync, social features, and admin tools are not connected yet.</p></section>
 </main><div id="toast" class="toast hidden" role="status"></div>
 <script>
-const discoveries=[
+if('serviceWorker' in navigator){window.addEventListener('load',()=>navigator.serviceWorker.register('/sw.js').catch(()=>{}))}\nconst discoveries=[
 {id:1,title:"Designing for a calmer internet",cat:"Design",desc:"Digital spaces that value clarity, focus, and intentional interaction.",by:"Nexora Journal",art:"",time:"6 min read"},
 {id:2,title:"Small tools, meaningful work",cat:"Technology",desc:"Why lightweight tools can make room for deeper thinking and creative flow.",by:"Field Notes",art:"a2",time:"4 min read"},
 {id:3,title:"The art of noticing",cat:"Culture",desc:"A practice of paying attention to ordinary details that make life interesting.",by:"Open Essays",art:"a3",time:"8 min read"},
