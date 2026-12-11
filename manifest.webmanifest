@@ -1,0 +1,10 @@
+{
+  "name": "Nexora",
+  "short_name": "Nexora",
+  "description": "Discover ideas, collect inspiration, and build your personal workspace.",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#0b0d14",
+  "theme_color": "#0b0d14",
+  "icons": []
+}
