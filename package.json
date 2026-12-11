@@ -1,0 +1,25 @@
+{
+  "name": "nexora",
+  "version": "0.2.0",
+  "private": true,
+  "description": "Nexora discovery and personal workspace",
+  "scripts": {
+    "dev": "vercel dev",
+    "build": "prisma generate && tsc --noEmit",
+    "typecheck": "tsc --noEmit",
+    "db:generate": "prisma generate",
+    "db:validate": "prisma validate",
+    "db:migrate:dev": "prisma migrate dev",
+    "db:migrate:deploy": "prisma migrate deploy",
+    "db:studio": "prisma studio"
+  },
+  "dependencies": {
+    "@prisma/client": "6.19.0",
+    "@vercel/node": "^5.5.20"
+  },
+  "devDependencies": {
+    "@types/node": "^22.19.0",
+    "prisma": "6.19.0",
+    "typescript": "^5.9.3"
+  }
+}
