@@ -1,7 +1,7 @@
 import type { VercelRequest, VercelResponse } from "@vercel/node";
 import { z } from "zod";
 import { prisma } from "../_lib/db";
-import { createOpaqueToken, rateLimit, sha256 } from "../_lib/security";
+import { assertSameOrigin, createOpaqueToken, rateLimit, sha256 } from "../_lib/security";
 
 const schema = z.object({ email: z.string().trim().email().max(320) });
 
@@ -21,6 +21,7 @@ async function sendReset(email: string, token: string) {
 export default async function handler(req: VercelRequest, res: VercelResponse) {
   res.setHeader("Cache-Control", "no-store");
   if (req.method !== "POST") { res.setHeader("Allow", "POST"); return res.status(405).json({ error: "Method not allowed" }); }
+  if (!assertSameOrigin(req)) return res.status(403).json({ error: "Invalid request origin" });
   try {
     if (!(await rateLimit(`forgot:${req.headers["x-forwarded-for"] ?? "unknown"}`, 5, "1 h"))) return res.status(429).json({ error: "Too many attempts. Try again later." });
     const parsed = schema.safeParse(req.body);
