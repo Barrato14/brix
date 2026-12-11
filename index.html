@@ -54,5 +54,86 @@ $('search').addEventListener('input',renderFeed);$('category').addEventListener(
 function addCollection(){let n=prompt('Name your new collection');if(n?.trim()){data.collections.push(n.trim());log('Created collection “'+n.trim()+'”');renderCollections();toast('Collection created.')}}
 function saveNote(){let title=$('note-title').value.trim(),body=$('note-body').value.trim();if(!title&&!body){toast('Write something first.');return}data.notes.unshift({title:title||'Untitled note',body,date:new Date().toLocaleString()});$('note-title').value='';$('note-body').value='';log('Created a workspace note');renderNotes();toast('Note saved in this browser.')}
 let timer;function toast(msg){$('toast').textContent=msg;$('toast').classList.remove('hidden');clearTimeout(timer);timer=setTimeout(()=>$('toast').classList.add('hidden'),2300)}
+
+let authMode="login",authUser=null;
+const authConfig={
+ login:{title:"Welcome back.",submit:"Sign in",name:false,email:true,password:true,confirm:false,google:true,forgot:true,switch:"Create an account",status:"Sign in to access your account."},
+ register:{title:"Create your space.",submit:"Create account",name:true,email:true,password:true,confirm:false,google:true,forgot:false,switch:"Already have an account? Sign in",status:"Use a password with at least 10 characters. Email verification is required."},
+ forgot:{title:"Reset your password.",submit:"Send reset link",name:false,email:true,password:false,confirm:false,google:false,forgot:false,switch:"Back to sign in",status:"If an eligible account exists, we’ll email a reset link."},
+ reset:{title:"Choose a new password.",submit:"Update password",name:false,email:false,password:false,confirm:true,google:false,forgot:false,switch:"Back to sign in",status:"Your reset link expires in 30 minutes."},
+ verified:{title:"Email verified.",submit:"Continue to sign in",name:false,email:false,password:false,confirm:false,google:false,forgot:false,switch:"",status:"Your email is verified. You can now sign in."},
+ signedin:{title:"You’re signed in.",submit:"Continue",name:false,email:false,password:false,confirm:false,google:false,forgot:false,switch:"",status:"Your account session is active."}
+};
+function openAuth(mode="login"){
+ authMode=mode;const cfg=authConfig[mode]||authConfig.login;
+ $("auth-modal").classList.remove("hidden");$("auth-title").textContent=cfg.title;$("auth-submit").textContent=cfg.submit;
+ $("auth-name-wrap").classList.toggle("hidden",!cfg.name);$("auth-email-wrap").classList.toggle("hidden",!cfg.email);
+ $("auth-password-wrap").classList.toggle("hidden",!cfg.password);$("auth-confirm-wrap").classList.toggle("hidden",!cfg.confirm);
+ $("google-signin").classList.toggle("hidden",!cfg.google);$("auth-divider").classList.toggle("hidden",!cfg.google);
+ $("auth-forgot").classList.toggle("hidden",!cfg.forgot);$("auth-signout").classList.toggle("hidden",!authUser);
+ $("auth-switch").classList.toggle("hidden",!cfg.switch);$("auth-switch").textContent=cfg.switch;
+ $("auth-status").textContent=cfg.status;$("auth-error").textContent="";
+ $("auth-form").classList.remove("hidden");$("auth-password").value="";$("auth-confirm").value="";
+}
+function closeAuth(){$("auth-modal").classList.add("hidden")}
+function showAuthUser(user){
+ authUser=user;$("auth-open").textContent=user?user.displayName||"Account":"Sign in";
+ $("auth-open").title=user?user.email:"Sign in";$("auth-open").classList.toggle("primary",!!user);
+ const mini=document.querySelector(".user-mini strong");if(mini)mini.textContent=user?user.displayName:"Your space";
+ const sub=document.querySelector(".user-mini .muted");if(sub)sub.textContent=user?user.email:"Personal workspace";
+}
+async function refreshAuth(){
+ try{const r=await fetch("/api/auth/me",{credentials:"same-origin",cache:"no-store"});const d=await r.json();showAuthUser(d.authenticated?d.user:null);return d.authenticated?d.user:null}
+ catch{showAuthUser(null);return null}
+}
+async function authRequest(path,payload){
+ const r=await fetch(path,{method:"POST",credentials:"same-origin",headers:{"Content-Type":"application/json"},body:JSON.stringify(payload)});
+ const d=await r.json().catch(()=>({error:"Unexpected server response."}));
+ if(!r.ok)throw new Error(d.error||"Request failed.");return d;
+}
+$("auth-open").addEventListener("click",()=>openAuth(authUser?"signedin":"login"));
+$("google-signin").addEventListener("click",()=>{location.href="/api/auth/google"});
+$("auth-forgot").addEventListener("click",()=>openAuth("forgot"));
+$("auth-signout").addEventListener("click",async()=>{
+ try{await authRequest("/api/auth/logout",{});showAuthUser(null);closeAuth();toast("You have been signed out.")}
+ catch(err){$("auth-error").textContent=err.message}
+});
+$("auth-switch").addEventListener("click",()=>{
+ if(authMode==="login")openAuth("register");
+ else if(authMode==="register"||authMode==="forgot"||authMode==="reset")openAuth("login");
+});
+$("auth-form").addEventListener("submit",async e=>{
+ e.preventDefault();$("auth-submit").disabled=true;$("auth-error").textContent="";
+ try{
+  if(authMode==="login"){
+   const d=await authRequest("/api/auth/login",{email:$("auth-email").value,password:$("auth-password").value});
+   showAuthUser(d.user);closeAuth();toast("Signed in successfully.");
+  }else if(authMode==="register"){
+   const d=await authRequest("/api/auth/register",{email:$("auth-email").value,displayName:$("auth-name").value,password:$("auth-password").value});
+   $("auth-title").textContent="Check your inbox.";$("auth-form").classList.add("hidden");
+   $("auth-status").textContent=d.message||"Check your email to verify your account.";
+   $("auth-switch").textContent="Back to sign in";$("auth-switch").classList.remove("hidden");
+  }else if(authMode==="forgot"){
+   const d=await authRequest("/api/auth/forgot-password",{email:$("auth-email").value});
+   $("auth-status").textContent=d.message||"If an eligible account exists, reset instructions will be sent.";
+  }else if(authMode==="reset"){
+   const token=new URLSearchParams(location.search).get("reset");
+   await authRequest("/api/auth/reset-password",{token,password:$("auth-confirm").value});
+   history.replaceState(null,"",location.pathname);openAuth("login");$("auth-status").textContent="Password updated. Sign in with your new password.";
+  }else if(authMode==="verified"){closeAuth();openAuth("login")}
+  else if(authMode==="signedin"){closeAuth()}
+ }catch(err){$("auth-error").textContent=err.message||"Something went wrong."}
+ finally{$("auth-submit").disabled=false}
+});
+(async()=>{
+ const params=new URLSearchParams(location.search);await refreshAuth();
+ if(params.has("verify")){
+  try{const d=await authRequest("/api/auth/verify-email",{token:params.get("verify")});history.replaceState(null,"",location.pathname);openAuth("verified");$("auth-status").textContent=d.message}
+  catch(err){openAuth("login");$("auth-error").textContent=err.message}
+ }else if(params.has("reset")){openAuth("reset")}
+ else if(params.get("auth")==="google_success"){history.replaceState(null,"",location.pathname);toast("Google sign-in successful.")}
+ else if(params.has("auth_error")){history.replaceState(null,"",location.pathname);openAuth("login");$("auth-error").textContent="Google sign-in could not be completed."}
+})();
+
 $('home-cards').innerHTML=discoveries.slice(0,3).map(card).join('');renderAll();
 </script></body></html>
