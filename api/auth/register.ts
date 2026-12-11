@@ -21,7 +21,7 @@ async function sendVerification(email: string, token: string): Promise<void> {
       sender: { email: sender, name: "NEXORA" },
       to: [{ email }],
       subject: "Verify your NEXORA email",
-      textContent: `Verify your email by opening: ${appUrl.replace(/\/$/, "")}/verify-email?token=${token}\nThis link expires in 30 minutes.`,
+      textContent: `Verify your email by opening: ${appUrl.replace(/\/$/, "")}/?verify=${token}\nThis link expires in 30 minutes.`,
     }),
   });
   if (!response.ok) throw new Error("EMAIL_DELIVERY_FAILED");
