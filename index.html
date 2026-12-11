@@ -72,6 +72,7 @@ function openAuth(mode="login"){
  $("google-signin").classList.toggle("hidden",!cfg.google);$("auth-divider").classList.toggle("hidden",!cfg.google);
  $("auth-forgot").classList.toggle("hidden",!cfg.forgot);$("auth-signout").classList.toggle("hidden",!authUser);
  $("auth-switch").classList.toggle("hidden",!cfg.switch);$("auth-switch").textContent=cfg.switch;
+ $("auth-email").required=cfg.email;$("auth-name").required=cfg.name;$("auth-password").required=cfg.password;$("auth-confirm").required=cfg.confirm;
  $("auth-status").textContent=cfg.status;$("auth-error").textContent="";
  $("auth-form").classList.remove("hidden");$("auth-password").value="";$("auth-confirm").value="";
 }
