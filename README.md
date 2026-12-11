@@ -56,8 +56,16 @@ The initial migration defines users and OAuth account/session records, discovery
 5. Install dependencies with `npm install`.
 6. Generate the client with `npm run db:generate`.
 7. Apply the committed migration with `npm run db:migrate:deploy`.
+8. Load the starter discovery records with `npm run db:seed`.
 
 Set both variables in the Vercel project environment before using database-backed functions. Do not commit real credentials. Use separate database instances or credentials for preview and production.
+
+### Public discovery API
+
+- `GET /api/discoveries?limit=12&category=Design&q=calm` lists published discoveries with bounded pagination.
+- `GET /api/discoveries/:slug` returns one published discovery.
+
+Both endpoints expose published content only, validate query input, cap page size, and return generic service errors without leaking database details. They return an empty list until the database migration and seed are applied.
 
 ### API health check
 
