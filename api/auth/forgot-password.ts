@@ -23,7 +23,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
   if (req.method !== "POST") { res.setHeader("Allow", "POST"); return res.status(405).json({ error: "Method not allowed" }); }
   if (!assertSameOrigin(req)) return res.status(403).json({ error: "Invalid request origin" });
   try {
-    if (!(await rateLimit(`forgot:${req.headers["x-forwarded-for"] ?? "unknown"}`, 5, "1 h"))) return res.status(429).json({ error: "Too many attempts. Try again later." });
+    if (!(await rateLimit(`forgot:${req.headers["x-forwarded-for"] ?? "unknown"}`, 5, "60 m"))) return res.status(429).json({ error: "Too many attempts. Try again later." });
     const parsed = schema.safeParse(req.body);
     if (!parsed.success) return res.status(200).json({ ok: true, message: "If an eligible account exists, password reset instructions will be sent." });
     const user = await prisma.user.findUnique({ where: { email: parsed.data.email.toLowerCase() } });
