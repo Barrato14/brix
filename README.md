@@ -37,3 +37,34 @@ This version uses sample discovery content and browser-local storage. It does no
 3. Implement secure authentication, sessions, and role-based authorization.
 4. Move saved items, collections, notes, and activity to server persistence.
 5. Implement moderation, audit logs, admin workflows, tests, and production observability.
+
+
+## Backend foundation (in progress)
+
+The first backend layer is now scaffolded with TypeScript, Vercel Functions, Prisma, and PostgreSQL.
+
+### Data model
+
+The initial migration defines users and OAuth account/session records, discovery content, saved items, collections and collection items, workspace notes, activity events, follows, notifications, moderation reports, and audit logs. Foreign keys, uniqueness constraints, and common query indexes are included.
+
+### Configure a database
+
+1. Provision a PostgreSQL database with TLS enabled.
+2. Copy `.env.example` to `.env` for local development.
+3. Set `DATABASE_URL` to the provider's pooled/runtime connection string.
+4. Set `DIRECT_URL` to its direct connection string (or the same URL if the provider does not offer pooling).
+5. Install dependencies with `npm install`.
+6. Generate the client with `npm run db:generate`.
+7. Apply the committed migration with `npm run db:migrate:deploy`.
+
+Set both variables in the Vercel project environment before using database-backed functions. Do not commit real credentials. Use separate database instances or credentials for preview and production.
+
+### API health check
+
+`GET /api/health` returns a minimal service/database status. It does not expose connection details. Until a database URL is configured, it intentionally returns HTTP 503 with `not_configured`.
+
+### CI
+
+GitHub Actions validates the Prisma schema and runs Prisma client generation plus TypeScript type-checking on pushes and pull requests to `main`.
+
+This is infrastructure scaffolding only: no public data CRUD or authentication endpoints are exposed yet. All user-owned queries must be scoped to the authenticated user in the service layer before any such routes are added.
