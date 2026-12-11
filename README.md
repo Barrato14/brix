@@ -76,3 +76,20 @@ Both endpoints expose published content only, validate query input, cap page siz
 GitHub Actions validates the Prisma schema and runs Prisma client generation plus TypeScript type-checking on pushes and pull requests to `main`.
 
 This is infrastructure scaffolding only: no public data CRUD or authentication endpoints are exposed yet. All user-owned queries must be scoped to the authenticated user in the service layer before any such routes are added.
+
+
+### Authentication foundation
+
+The first account-security routes are implemented:
+
+- `POST /api/auth/register` creates an account and sends an email-verification link through Brevo.
+- `POST /api/auth/verify-email` consumes a one-time, 30-minute verification token.
+- `POST /api/auth/login` verifies scrypt password hashes and creates a database-backed session.
+- `GET /api/auth/me` returns the current verified account.
+- `POST /api/auth/logout` revokes the current session.
+
+Sessions use random opaque tokens stored only as SHA-256 hashes in PostgreSQL and an HttpOnly, SameSite=Lax cookie. Mutating browser requests validate the request origin. Authentication endpoints use Upstash sliding-window rate limits and fail closed when rate limiting is not configured. Passwords are never stored in plaintext; login errors do not reveal whether an email exists.
+
+Configure `UPSTASH_REDIS_REST_URL`, `UPSTASH_REDIS_REST_TOKEN`, `BREVO_API_KEY`, `BREVO_SENDER_EMAIL`, and `APP_URL` in Vercel and local environment settings. The verification email points to `/verify-email?token=...`; the frontend verification screen still needs to be connected to `POST /api/auth/verify-email`. Password recovery and Google OAuth are not yet exposed. Existing localStorage prototype behavior has not been replaced.
+
+Apply the new migration before using these routes. No live database or provider credentials have been configured by this code change.
