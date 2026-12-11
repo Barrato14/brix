@@ -20,12 +20,16 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
     const record = await prisma.authToken.findUnique({ where: { tokenHash: sha256(parsed.data.token) } });
     if (!record || record.purpose !== "PASSWORD_RESET" || record.consumedAt || record.expiresAt <= new Date()) return res.status(400).json({ error: "Invalid or expired reset link." });
     const passwordHash = await hashPassword(parsed.data.password);
-    await prisma.$transaction([
-      prisma.user.update({ where: { id: record.userId }, data: { passwordHash } }),
-      prisma.authToken.update({ where: { id: record.id }, data: { consumedAt: new Date() } }),
-      prisma.session.deleteMany({ where: { userId: record.userId } }),
-      prisma.authToken.deleteMany({ where: { userId: record.userId, purpose: "PASSWORD_RESET", id: { not: record.id } } }),
-    ]);
+    await prisma.$transaction(async (tx) => {
+      const consumed = await tx.authToken.updateMany({
+        where: { id: record.id, purpose: "PASSWORD_RESET", consumedAt: null, expiresAt: { gt: new Date() } },
+        data: { consumedAt: new Date() },
+      });
+      if (consumed.count !== 1) throw new Error("TOKEN_ALREADY_USED");
+      await tx.user.update({ where: { id: record.userId }, data: { passwordHash } });
+      await tx.session.deleteMany({ where: { userId: record.userId } });
+      await tx.authToken.deleteMany({ where: { userId: record.userId, purpose: "PASSWORD_RESET", id: { not: record.id } } });
+    });
     return res.status(200).json({ ok: true, message: "Password updated. Sign in with your new password." });
   } catch {
     return res.status(503).json({ error: "Password reset is temporarily unavailable." });
