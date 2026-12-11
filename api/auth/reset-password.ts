@@ -1,13 +1,19 @@
 import type { VercelRequest, VercelResponse } from "@vercel/node";
 import { z } from "zod";
 import { prisma } from "../_lib/db";
-import { hashPassword, sha256 } from "../_lib/security";
+import { hashPassword, rateLimit, sha256 } from "../_lib/security";
 
 const schema = z.object({ token: z.string().min(20).max(200), password: z.string().min(10).max(128) });
 
 export default async function handler(req: VercelRequest, res: VercelResponse) {
   res.setHeader("Cache-Control", "no-store");
   if (req.method !== "POST") { res.setHeader("Allow", "POST"); return res.status(405).json({ error: "Method not allowed" }); }
+  try {
+    if (!(await rateLimit(`reset-password:${req.headers["x-forwarded-for"] ?? "unknown"}`, 10, "15 m"))) return res.status(429).json({ error: "Too many attempts. Try again later." });
+  } catch (error) {
+    if (error instanceof Error && error.message === "RATE_LIMIT_NOT_CONFIGURED") return res.status(503).json({ error: "Authentication is temporarily unavailable until rate limiting is configured." });
+    return res.status(503).json({ error: "Request is temporarily unavailable." });
+  }
   const parsed = schema.safeParse(req.body);
   if (!parsed.success) return res.status(400).json({ error: "Invalid or expired reset link, or password does not meet requirements." });
   try {
