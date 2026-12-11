@@ -68,8 +68,8 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
       });
     });
     if (user.status !== "ACTIVE") return fail("account_unavailable");
-    await createSession(user.id, res);
     clearOAuthCookies(res);
+    await createSession(user.id, res);
     return res.redirect(302, `${appUrl.replace(/\/$/, "")}/?auth=google_success`);
   } catch (error) {
     if (error instanceof Error && error.message === "ACCOUNT_UNAVAILABLE") return fail("account_unavailable");
